@@ -1,3 +1,5 @@
+<p align="center"><img src="logo.png" width="180" alt="astrbot_plugin_chat_context"></p>
+
 # 群聊上下文 astrbot_plugin_chat_context
 
 让机器人知道群里刚才在聊什么，并按概率主动接话。它为每个会话维护最近消息缓存，唤醒时把群聊记录作为背景注入模型，同时支持引用编号、辱骂守卫和成员昵称记忆。
