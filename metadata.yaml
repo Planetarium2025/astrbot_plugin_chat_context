@@ -4,8 +4,8 @@ display_name: 群聊上下文
 short_desc: 群聊上下文缓存、唤醒注入、引用编号、概率主动接话与辱骂守卫
 desc: |
   群聊上下文插件。为每个会话维护最近消息缓存，唤醒时把群聊记录作为背景块注入模型；支持 [引用N] 引用编号、按概率主动接话、辱骂守卫、成员昵称记忆与注入脱敏。软依赖 core_auth 与 human_reply，缺失时仍可独立运行。
-author: 秉烛
+author: 秉烛
 repo: https://github.com/Planetarium2025/astrbot_plugin_chat_context
-version: 1.0.0
+version: 1.0.1
 support_platforms:
   - aiocqhttp

@@ -1042,9 +1042,25 @@ class ChatContextPlugin(Star):
         return default
 
     # ---------------- 数据存储路径（成员昵称记忆落盘用） ----------------
-    def _resolve_store_path(self) -> Optional[str]:
+    def _resolve_store_dir(self) -> str:
+        """持久化目录：统一落到 data/plugin_data/<plugin_name>/。
+
+        优先用官方路径助手 get_astrbot_plugin_data_path()；拿不到时回退到
+        上下文暴露的 data 目录，再回退到 ASTRBOT_ROOT / ~/.astrbot。
+        不写插件自身目录，也不写 data/plugins。
+        """
+        try:
+            from astrbot.core.utils.astrbot_path import (  # type: ignore
+                get_astrbot_plugin_data_path,
+            )
+
+            root = get_astrbot_plugin_data_path()
+            if root:
+                return os.path.join(str(root), PLUGIN_NAME)
+        except Exception:  # noqa: BLE001
+            pass
         base = None
-        for attr in ("base_dir", "data_dir"):
+        for attr in ("data_dir", "base_dir"):
             try:
                 value = getattr(self.context, attr, None)
             except Exception:  # noqa: BLE001
@@ -1053,10 +1069,17 @@ class ChatContextPlugin(Star):
                 base = str(value)
                 break
         if base:
-            return os.path.join(base, "plugins", PLUGIN_NAME, "data.json")
-        return os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "data", "data.json"
+            normalized = os.path.normpath(base)
+            if os.path.basename(normalized) == "data":
+                return os.path.join(normalized, "plugin_data", PLUGIN_NAME)
+            return os.path.join(normalized, "data", "plugin_data", PLUGIN_NAME)
+        astrbot_root = os.environ.get("ASTRBOT_ROOT") or os.path.join(
+            os.path.expanduser("~"), ".astrbot"
         )
+        return os.path.join(astrbot_root, "data", "plugin_data", PLUGIN_NAME)
+
+    def _resolve_store_path(self) -> Optional[str]:
+        return os.path.join(self._resolve_store_dir(), "data.json")
 
     # ---------------- 跨插件适配：权限核心 ----------------
     def _get_core(self):
@@ -1268,11 +1291,7 @@ class ChatContextPlugin(Star):
         return self._conf(key, defaults[key])
 
     def _member_store_path(self) -> str:
-        admin_path = self._resolve_store_path() or ""
-        base = os.path.dirname(admin_path) if admin_path else os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "data"
-        )
-        return os.path.join(base, "members.json")
+        return os.path.join(self._resolve_store_dir(), "members.json")
 
     def _load_member_nicknames(self) -> None:
         path = self._member_store_path()
@@ -3065,7 +3084,9 @@ class ChatContextPlugin(Star):
             part = {"type": "text", "text": text}
         if bool(self._wake_conf("wake_context_mark_temp")):
             try:
-                marker = getattr(part, "mark_as_temp", None)
+                marker = getattr(part, "mark_as_temp", None) or getattr(
+                    part, "make_as_temp", None
+                )
                 if callable(marker):
                     marked = marker()
                     if marked is not None:
